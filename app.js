@@ -168,8 +168,7 @@ async function extractInvoice() {
 
     [primaryResults, positionFallback, textFallback].forEach(group => {
       group.forEach(item => {
-        const hs = String(item.hs || "").replace(/\D/g, "");
-        const key = hs || normalizeProductText(item.description);
+        const key = normalizeProductText(item.description);
         if (!key) return;
 
         if (!resultsByHs.has(key)) {
@@ -314,7 +313,7 @@ function extractRowsByInvoiceColumns(items) {
       );
 
       const description = rowItems
-        .filter(item => item.x >= 95 && item.x < 220)
+        .filter(item => item.x >= 65 && item.x < 220)
         .sort((a, b) => b.y - a.y || a.x - b.x)
         .map(item => item.text)
         .join(' ')
@@ -1488,3 +1487,30 @@ function downloadBlob(blob, filename) {
     URL.revokeObjectURL(url);
   }, 1000);
 }
+function extractEmbeddedManufacturer(description) {
+    const text = String(description || "")
+        .replace(/\s+/g, " ")
+        .trim();
+
+    const match = text.match(/\bMFG\s*BY\s+(.+)$/i);
+
+    if (!match) {
+        return {
+            description: cleanDescription(text),
+            manufacturerAddress: ""
+        };
+    }
+
+    return {
+        description: cleanDescription(
+            text.slice(0, match.index).replace(/[\s,;:-]+$/, "")
+        ),
+        manufacturerAddress: cleanManufacturerAddress(match[1])
+    };
+}
+const embedded = extractEmbeddedManufacturer(description);
+
+description = embedded.description;
+
+manufacturerAddress =
+    manufacturerAddress || embedded.manufacturerAddress;
